@@ -1,0 +1,29 @@
+PIXELED PROSPECTION - mise en ligne avec GitHub (10 minutes, gratuit)
+
+L'appli ne contient aucun client. Vous importez votre fichier Excel depuis le téléphone,
+les données y restent, chiffrées avec votre mot de passe.
+
+1) Sur github.com : "+" en haut à droite > New repository
+   - Nom : pixeled-prospection
+   - Choisissez "Public" (GitHub Pages gratuit l'exige. Il n'y a que le code de l'appli, aucune donnée.)
+   - Create repository.
+
+2) Cliquez "uploading an existing file", glissez TOUS les fichiers de ce dossier décompressé
+   (index.html, app.js, app.css, xlsx-lite.js, sw.js, manifest.webmanifest, icon-192.png, icon-512.png),
+   puis "Commit changes".
+
+3) Settings > Pages > Source : "Deploy from a branch" > Branch : main, dossier "/ (root)" > Save.
+   Attendez 1 à 2 minutes : l'adresse apparaît en haut :
+   https://VOTRE-NOM.github.io/pixeled-prospection/
+
+4) Sur le téléphone, ouvrez cette adresse.
+   - iPhone (Safari) : Partager > Sur l'écran d'accueil.
+   - Android (Chrome) : menu > Installer l'application.
+
+5) Première ouverture : saisissez votre e-mail et créez un mot de passe (8 caractères minimum).
+   Puis menu (trois points) > Importer un fichier Excel.
+
+À savoir
+ - Mot de passe oublié = impossible à retrouver : il faut tout effacer et réimporter. Exportez régulièrement.
+ - L'appli se reverrouille après 10 minutes hors de l'appli, ou avec "Verrouiller".
+ - Mise à jour de l'appli : remplacez les fichiers dans GitHub (Add file > Upload files). Vos données ne bougent pas.

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pixeled Prospection</title>
+<meta name="theme-color" content="#0b5a78">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prospection">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Écran de verrouillage : code reçu par e-mail -->
+<section id="lock" class="lock" hidden>
+  <div class="lock-card">
+    <h1 id="lock-title">Connexion</h1>
+    <p class="muted" id="lock-intro"></p>
+    <form id="lock-form" novalidate>
+      <label for="lock-email">E-mail</label>
+      <input id="lock-email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" placeholder="jm@pixeled.fr">
+      <label for="lock-pw">Mot de passe</label>
+      <input id="lock-pw" type="password" autocomplete="current-password">
+      <div id="lock-pw2-wrap" hidden>
+        <label for="lock-pw2">Confirmer le mot de passe</label>
+        <input id="lock-pw2" type="password" autocomplete="new-password">
+      </div>
+      <button class="btn primary block" id="btn-lock" type="submit">Ouvrir</button>
+      <button class="btn link" id="btn-forgot" type="button" hidden>Mot de passe oublié ?</button>
+    </form>
+    <p class="msg" id="lock-msg" role="status"></p>
+  </div>
+</section>
+
+<!-- Application -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="top-row">
+      <div>
+        <h1>Prospection</h1>
+        <p class="count" id="count"></p>
+      </div>
+      <button class="icon-btn" id="btn-menu" type="button" aria-label="Menu" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+      </button>
+    </div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="Rechercher un nom, une ville, un contact…" aria-label="Rechercher" autocomplete="off">
+      <div class="row2">
+        <select id="cat" aria-label="Catégorie"></select>
+        <select id="sort" aria-label="Tri">
+          <option value="nom">Tri : nom</option>
+          <option value="devis">Tri : devis décroissant</option>
+          <option value="date">Tri : date de devis</option>
+        </select>
+      </div>
+      <div class="chips" role="group" aria-label="Filtres">
+        <button class="chip" type="button" data-f="devis" aria-pressed="false">Devis &gt; 0</button>
+        <button class="chip" type="button" data-f="appel" aria-pressed="false">Appel effectué</button>
+        <button class="chip" type="button" data-f="visite" aria-pressed="false">Visite effectuée</button>
+        <button class="chip" type="button" data-f="relance" aria-pressed="false">À relancer</button>
+        <button class="chip" type="button" data-f="interet" aria-pressed="false">Intéressé par…</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="empty" class="empty" hidden>
+      <h2>Aucun client pour l'instant</h2>
+      <p>Importez votre fichier Excel (onglet <b>LISTE</b> : Prospect, DEVIS, Date, Adresse, Catégories, Contact). Il reste dans ce téléphone.</p>
+      <button class="btn primary" id="btn-import-empty" type="button">Importer un fichier Excel</button>
+    </div>
+    <div id="list" class="list"></div>
+    <button class="btn more" id="btn-more" type="button" hidden></button>
+  </main>
+
+  <div id="menu" class="menu" hidden>
+    <button type="button" data-a="import">Importer un fichier Excel</button>
+    <button type="button" data-a="export-all">Exporter tout (Excel)</button>
+    <button type="button" data-a="export-filter">Exporter les résultats affichés</button>
+    <button type="button" data-a="lock">Verrouiller</button>
+  </div>
+</div>
+
+<input type="file" id="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+
+<!-- Fiche client -->
+<div id="sheet" class="sheet-wrap" hidden>
+  <div class="sheet-back" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="sheet-head">
+      <h2 id="sh-title"></h2>
+      <button class="icon-btn" type="button" data-close aria-label="Fermer">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
+    </div>
+    <div id="sh-body"></div>
+  </div>
+</div>
+
+<!-- Confirmation d'import -->
+<div id="modal" class="sheet-wrap" hidden>
+  <div class="sheet-back"></div>
+  <div class="sheet modal" role="dialog" aria-modal="true" aria-labelledby="md-title">
+    <h2 id="md-title">Importer ce fichier ?</h2>
+    <p id="md-text" class="muted"></p>
+    <div class="btns" id="md-btns"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="xlsx-lite.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
