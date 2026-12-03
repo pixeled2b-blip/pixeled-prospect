@@ -50,8 +50,11 @@
       </button>
     </div>
     <div class="filters">
-      <input id="q" type="search" placeholder="Rechercher un nom, une ville, un contact…" aria-label="Rechercher" autocomplete="off">
-      <div class="row2">
+      <div class="searchrow">
+        <input id="q" type="search" placeholder="Rechercher un nom, une ville, un contact…" aria-label="Rechercher" autocomplete="off">
+        <button class="btn small" id="btn-filters" type="button" aria-expanded="false" aria-controls="fpanel">Filtres</button>
+      </div>
+      <div class="row2" id="fpanel" hidden>
         <select id="cat" aria-label="Catégorie"></select>
         <select id="sort" aria-label="Tri">
           <option value="nom">Tri : nom</option>
@@ -59,11 +62,21 @@
           <option value="date">Tri : date de devis</option>
         </select>
       </div>
+      <div class="row2">
+        <select id="vue" aria-label="Afficher">
+          <option value="tous">Afficher : tous</option>
+          <option value="rdv">Rendez-vous</option>
+          <option value="rel">Relances</option>
+        </select>
+        <select id="mois" aria-label="Mois"><option value="*">Tous les mois</option></select>
+      </div>
       <div class="chips" role="group" aria-label="Filtres">
+        <button class="chip" type="button" data-e="vert" aria-pressed="false"><span class="dot dot-vert"></span> Validé</button>
+        <button class="chip" type="button" data-e="orange" aria-pressed="false"><span class="dot dot-orange"></span> À relancer</button>
+        <button class="chip" type="button" data-e="rouge" aria-pressed="false"><span class="dot dot-rouge"></span> Clôturé</button>
         <button class="chip" type="button" data-f="devis" aria-pressed="false">Devis &gt; 0</button>
         <button class="chip" type="button" data-f="appel" aria-pressed="false">Appel effectué</button>
         <button class="chip" type="button" data-f="visite" aria-pressed="false">Visite effectuée</button>
-        <button class="chip" type="button" data-f="relance" aria-pressed="false">À relancer</button>
         <button class="chip" type="button" data-f="interet" aria-pressed="false">Intéressé par…</button>
       </div>
     </div>

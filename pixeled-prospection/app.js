@@ -140,7 +140,7 @@
   /* ---------- import ---------- */
   const HEAD = {
     prospect: 'p', devis: 'd', date: 'dt', adresse: 'a', categories: 'c', categorie: 'c', contact: 'ct',
-    'appel effectue': 'ap', 'date appel': 'apd', 'visite effectuee': 'vi', 'date visite': 'vid', 'client interesse par': 'in', 'sans reponse': 'nr', 'date relance': 'rel',
+    'appel effectue': 'ap', 'date appel': 'apd', 'visite effectuee': 'vi', 'date visite': 'vid', 'client interesse par': 'in', 'sans reponse': 'nr', 'date relance': 'rel', 'a relancer le': 'rel', 'a relancer': 'rel', 'rendez-vous': 'rdv', 'rendez vous': 'rdv', etat: 'et',
   };
   const yes = (v) => v === true || /^(oui|x|1|vrai|true)$/i.test(String(v ?? '').trim());
   const txt = (v) => (v === null || v === undefined ? '' : String(v).replace(/\s+/g, ' ').trim());
@@ -148,6 +148,10 @@
 
   const NRL = { tel: 'Téléphone', mail: 'E-mail', both: 'Téléphone et e-mail' };
   const nrCode = (v) => { const t = norm(v); const a = /tel/.test(t), b = /mail/.test(t); return a && b ? 'both' : a ? 'tel' : b ? 'mail' : ''; };
+  const ETL = { vert: 'Dossier validé', orange: 'À relancer', rouge: 'Clôturé' };
+  const ETX = { vert: 'Vert - dossier validé', orange: 'Orange - à relancer', rouge: 'Rouge - clôturé' };
+  const etCode = (v) => { const t = norm(v); return /vert/.test(t) ? 'vert' : /orange/.test(t) ? 'orange' : /rouge/.test(t) ? 'rouge' : ''; };
+  const dotHtml = (e) => (e ? `<span class="dot dot-${e}" role="img" aria-label="${ETL[e]}"></span> ` : '');
   const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   function parseWorkbook(wbk) {
     let main = wbk.sheets.find((s) => norm(s.name) === 'liste' && s.rows.length);
@@ -176,6 +180,7 @@
         appel: ap, appelDate: ap ? dateIso(get(r, 'apd')) : '',
         visite: vi, visiteDate: vi ? dateIso(get(r, 'vid')) : '',
         interet: txt(get(r, 'in')), nr: nrCode(get(r, 'nr')), relance: dateIso(get(r, 'rel')),
+        rdv: dateIso(get(r, 'rdv')), etat: etCode(get(r, 'et')),
       });
     }
     const other = wbk.sheets.filter((s) => s !== main).map((s) => ({ name: s.name, rows: s.rows }));
@@ -195,6 +200,7 @@
           appel: o.appel || n.appel, appelDate: o.appel ? o.appelDate : n.appelDate,
           visite: o.visite || n.visite, visiteDate: o.visite ? o.visiteDate : n.visiteDate,
           interet: o.interet || n.interet, nr: o.nr || n.nr, relance: o.relance || n.relance,
+          rdv: o.rdv || n.rdv, etat: o.etat || n.etat,
         };
       });
       db.rows = out;
@@ -218,7 +224,7 @@
       const parsed = parseWorkbook(await XLSXLite.read(await file.arrayBuffer()));
       if (!parsed.rows.length) throw new Error('Aucune ligne de client trouvée dans ce fichier.');
       if (!db.rows.length) return applyImport(parsed, 'replace', file.name);
-      const withFollow = db.rows.filter((r) => r.appel || r.visite || r.interet || r.nr).length;
+      const withFollow = db.rows.filter((r) => r.appel || r.visite || r.interet || r.nr || r.relance || r.rdv || r.etat).length;
       const keys = new Set(db.rows.map((r) => r.k));
       const fresh = parsed.rows.filter((r) => !keys.has(r.k)).length;
       ask(
@@ -249,16 +255,16 @@
   }
 
   /* ---------- export ---------- */
-  const HEADER = ['Prospect', 'DEVIS', 'Date', 'Adresse', 'Catégories', 'Contact', 'Appel effectué', 'Date appel', 'Visite effectuée', 'Date visite', 'Client intéressé par', 'Sans réponse', 'Date relance'];
+  const HEADER = ['Prospect', 'DEVIS', 'Date', 'Adresse', 'Catégories', 'Contact', 'Appel effectué', 'Date appel', 'Visite effectuée', 'Date visite', 'Client intéressé par', 'Sans réponse', 'À relancer le', 'Rendez-vous', 'État'];
   async function exportXlsx(rows, label) {
     if (!rows.length) return toast('Rien à exporter.');
     try {
       const data = [HEADER, ...rows.map((r) => [
         r.prospect, r.devis || 0, toDate(r.date), r.adresse, r.cat, r.contact,
         r.appel ? 'Oui' : '', r.appel ? toDate(r.appelDate) : '', r.visite ? 'Oui' : '', r.visite ? toDate(r.visiteDate) : '', r.interet,
-        r.nr ? NRL[r.nr] : '', r.nr ? toDate(r.relance) : '',
+        r.nr ? NRL[r.nr] : '', r.relance ? toDate(r.relance) : '', r.rdv ? toDate(r.rdv) : '', r.etat ? ETX[r.etat] : '',
       ])];
-      const sheets = [{ name: 'LISTE', rows: data, header: true, widths: [34, 12, 12, 46, 26, 32, 14, 12, 14, 12, 44, 20, 12], money: [1] }];
+      const sheets = [{ name: 'LISTE', rows: data, header: true, widths: [34, 12, 12, 46, 26, 32, 14, 12, 14, 12, 44, 20, 13, 13, 24], money: [1] }];
       if (label === 'tout') db.other.forEach((s) => sheets.push({ name: s.name, rows: s.rows, header: true, money: [3] }));
       const blob = await XLSXLite.write(sheets);
       const name = `LISTE_suivi_${todayISO().replace(/-/g, '')}${label === 'tout' ? '' : '_filtre'}.xlsx`;
@@ -278,10 +284,11 @@
   }
 
   /* ---------- liste, filtres ---------- */
-  const F = { devis: false, appel: false, visite: false, interet: false, relance: false };
+  const F = { devis: false, appel: false, visite: false, interet: false };
+  const ETATS = new Set();
   let PAGE = 60, shown = PAGE, filtered = [];
   const resetPaging = () => { shown = PAGE; };
-  const prep = () => db.rows.forEach((r, i) => { r.id = i; r._n = norm(r.prospect); r._s = norm([r.prospect, r.adresse, r.cat, r.contact, r.interet].join(' ')); });
+  const prep = () => db.rows.forEach((r, i) => { r.etat = r.etat || ''; r.rdv = r.rdv || ''; r.relance = r.relance || ''; r.nr = r.nr || ''; r.id = i; r._n = norm(r.prospect); r._s = norm([r.prospect, r.adresse, r.cat, r.contact, r.interet].join(' ')); });
   const catOf = (r) => r.cat || '';
 
   function buildCats() {
@@ -294,16 +301,36 @@
     $('#cat').value = cur === '~' ? (m.has('') ? '~' : '*') : m.has(cur) ? cur : '*';
   }
 
+  const monthOf = (d) => (ISO.test(d || '') ? d.slice(0, 7) : '');
+  const monthLabel = (m) => { const t = new Date(+m.slice(0, 4), +m.slice(5) - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  let monthsKey = '';
+  function buildMonths() {
+    const set = new Set([todayISO().slice(0, 7)]);
+    db.rows.forEach((r) => { if (monthOf(r.rdv)) set.add(monthOf(r.rdv)); if (monthOf(r.relance)) set.add(monthOf(r.relance)); });
+    const list = [...set].sort();
+    const k = list.join(',');
+    if (k === monthsKey) return;
+    monthsKey = k;
+    const cur = $('#mois').value || '*';
+    $('#mois').innerHTML = '<option value="*">Tous les mois</option>' + list.map((m) => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+    $('#mois').value = set.has(cur) ? cur : '*';
+  }
+
   function applyFilters() {
     const q = norm($('#q').value);
     const cat = $('#cat').value;
+    const vue = $('#vue').value, mois = $('#mois').value;
+    const okM = (d) => !!d && (mois === '*' || monthOf(d) === mois);
     const out = db.rows.filter((r) =>
       (cat === '*' || catOf(r) === (cat === '~' ? '' : cat)) &&
-      (!F.devis || r.devis > 0) && (!F.appel || r.appel) && (!F.visite || r.visite) && (!F.interet || r.interet) && (!F.relance || r.nr) &&
+      (!F.devis || r.devis > 0) && (!F.appel || r.appel) && (!F.visite || r.visite) && (!F.interet || r.interet) && (!ETATS.size || ETATS.has(r.etat)) &&
+      (vue === 'rdv' ? okM(r.rdv) : vue === 'rel' ? okM(r.relance) : mois === '*' || okM(r.rdv) || okM(r.relance)) &&
       (!q || q.split(' ').every((w) => r._s.includes(w)))
     );
     const s = $('#sort').value;
-    if (s === 'devis') out.sort((a, b) => b.devis - a.devis || a._n.localeCompare(b._n));
+    if (vue === 'rdv') out.sort((a, b) => a.rdv.localeCompare(b.rdv) || a._n.localeCompare(b._n));
+    else if (vue === 'rel') out.sort((a, b) => a.relance.localeCompare(b.relance) || a._n.localeCompare(b._n));
+    else if (s === 'devis') out.sort((a, b) => b.devis - a.devis || a._n.localeCompare(b._n));
     else if (s === 'date') out.sort((a, b) => (b.date || '').localeCompare(a.date || '') || a._n.localeCompare(b._n));
     else out.sort((a, b) => a._n.localeCompare(b._n));
     return out;
@@ -313,19 +340,23 @@
     const tags = [];
     if (r.appel) tags.push(`<span class="tag">Appelé${r.appelDate ? ' le ' + fmtDate(r.appelDate) : ''}</span>`);
     if (r.visite) tags.push(`<span class="tag">Visité${r.visiteDate ? ' le ' + fmtDate(r.visiteDate) : ''}</span>`);
-    if (r.nr) tags.push(`<span class="tag rel${r.relance && r.relance <= todayISO() ? ' late' : ''}">Relance${r.relance ? ' le ' + fmtDate(r.relance) : ''}</span>`);
+    if (r.rdv) tags.push(`<span class="tag rdv">RDV le ${fmtDate(r.rdv)}</span>`);
+    if (r.relance) tags.push(`<span class="tag rel${r.relance <= todayISO() ? ' late' : ''}">Relance le ${fmtDate(r.relance)}</span>`);
+    else if (r.nr) tags.push('<span class="tag rel">Sans réponse</span>');
     if (r.interet) tags.push(`<span class="tag int">Intéressé : ${esc(r.interet)}</span>`);
     return `<button class="card" type="button" data-id="${r.id}">
-      <div class="card-top"><div><div class="name">${esc(r.prospect)}</div><div class="cat">${esc(r.cat || 'Sans catégorie')}</div></div>${r.devis > 0 ? `<span class="badge">${eur(r.devis)}</span>` : ''}</div>
+      <div class="card-top"><div><div class="name">${dotHtml(r.etat)}${esc(r.prospect)}</div><div class="cat">${esc(r.cat || 'Sans catégorie')}</div></div>${r.devis > 0 ? `<span class="badge">${eur(r.devis)}</span>` : ''}</div>
       ${r.adresse ? `<div class="addr">${esc(r.adresse)}</div>` : ''}${tags.length ? `<div class="tags">${tags.join('')}</div>` : ''}</button>`;
   }
 
   function render() {
+    buildMonths();
     filtered = applyFilters();
-    const total = db.rows.length;
+    const total = db.rows.length, n = filtered.length, vue = $('#vue').value, mois = $('#mois').value;
     $('#empty').hidden = total > 0;
-    $('#count').textContent = total ? `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} sur ${total}` : '';
-    $('#list').innerHTML = filtered.slice(0, shown).map(card).join('');
+    const when = mois !== '*' ? ' en ' + monthLabel(mois).toLowerCase() : '';
+    $('#count').textContent = !total ? '' : vue === 'rdv' ? `${n} rendez-vous${when}` : vue === 'rel' ? `${n} relance${n > 1 ? 's' : ''}${when}` : `${n} résultat${n > 1 ? 's' : ''}${when} sur ${total}`;
+    $('#list').innerHTML = filtered.slice(0, shown).map(card).join('') || (total ? '<p class="muted none">Aucun client ne correspond à ces filtres.</p>' : '');
     const rest = filtered.length - shown;
     $('#btn-more').hidden = rest <= 0;
     if (rest > 0) $('#btn-more').textContent = `Afficher ${Math.min(PAGE, rest)} de plus (${rest} restants)`;
@@ -349,8 +380,12 @@
     if (!cur) return;
     const r = cur, cb = contactBits(r.contact);
     const map = r.adresse ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.prospect + ' ' + r.adresse)}` : '';
-    $('#sh-title').textContent = r.prospect;
+    const headDot = () => { $('#sh-title').innerHTML = dotHtml(r.etat) + esc(r.prospect); };
+    headDot();
     $('#sh-body').innerHTML = `
+      <div class="etat" role="group" aria-label="État du client">
+        ${Object.entries(ETL).map(([k, v]) => `<button type="button" class="et" data-et="${k}" aria-pressed="${r.etat === k}"><span class="dot big dot-${k}"></span><span>${v}</span></button>`).join('')}
+      </div>
       <div class="info">
         <div class="cat muted">${esc(r.cat || 'Sans catégorie')}</div>
         ${r.adresse ? `<div>${esc(r.adresse)}</div>` : ''}
@@ -365,9 +400,13 @@
         <div class="check"><label for="f-visite">Visite effectuée</label><input type="checkbox" id="f-visite" ${r.visite ? 'checked' : ''}>
           <input type="date" id="f-visited" value="${esc(ISO.test(r.visiteDate) ? r.visiteDate : '')}" ${r.visite ? '' : 'hidden'} aria-label="Date de la visite"></div>
         <div class="field"><label for="f-nr">Pas de réponse (téléphone ou e-mail)</label>
-          <select id="f-nr"><option value="">Le client a répondu / pas encore contacté</option>${Object.entries(NRL).map(([k, v]) => `<option value="${k}" ${r.nr === k ? 'selected' : ''}>Sans réponse : ${v}</option>`).join('')}</select>
-          <div id="f-relbox" ${r.nr ? '' : 'hidden'}><input type="date" id="f-rel" value="${esc(ISO.test(r.relance) ? r.relance : '')}" aria-label="Date de relance">
-          <p class="hint" id="f-relhint">Relance proposée : changez la date si besoin.</p></div></div>
+          <select id="f-nr"><option value="">Le client a répondu / pas encore contacté</option>${Object.entries(NRL).map(([k, v]) => `<option value="${k}" ${r.nr === k ? 'selected' : ''}>Sans réponse : ${v}</option>`).join('')}</select></div>
+        <div class="field"><label for="f-rel">À relancer le <span class="muted">(touchez pour choisir la date)</span></label>
+          <div class="dline"><input type="date" id="f-rel" value="${esc(ISO.test(r.relance) ? r.relance : '')}"><button class="btn link sm" type="button" data-clear="rel">Effacer</button></div>
+          <div class="quick"><button type="button" class="chip" data-add="1">Demain</button><button type="button" class="chip" data-add="3">Dans 3 jours</button><button type="button" class="chip" data-add="7">Dans 1 semaine</button></div>
+          <p class="hint" id="f-relhint"></p></div>
+        <div class="field"><label for="f-rdv">Rendez-vous le <span class="muted">(touchez pour choisir la date)</span></label>
+          <div class="dline"><input type="date" id="f-rdv" value="${esc(ISO.test(r.rdv) ? r.rdv : '')}"><button class="btn link sm" type="button" data-clear="rdv">Effacer</button></div></div>
         <div class="field"><label for="f-int">Client intéressé par</label>
           <div class="tx"><textarea id="f-int" rows="3" placeholder="Ex. : télévision connectée pour 40 chambres">${esc(r.interet)}</textarea>
           <button class="mic" id="f-mic" type="button" aria-label="Dicter">${MIC}</button></div>
@@ -389,16 +428,27 @@
     toggle('#f-appel', '#f-appeld', 'appel', 'appelDate');
     toggle('#f-visite', '#f-visited', 'visite', 'visiteDate');
     if ($('#f-appel').checked && !$('#f-appeld').value) { r.appelDate = todayISO(); $('#f-appeld').value = r.appelDate; }
+    const setRel = (v) => { r.relance = v; $('#f-rel').value = v; $('#f-relhint').textContent = v ? `Relance prévue le ${fmtDate(v)}.` : ''; touch(); };
+    setRel(r.relance); // affiche l'indication ; aucune donnée modifiée
+    $('#f-rel').onchange = (e) => setRel(e.target.value);
+    $('#f-rdv').onchange = (e) => { r.rdv = e.target.value; touch(); };
+    document.querySelectorAll('#sh-body [data-add]').forEach((b) => { b.onclick = () => setRel(addDays(+b.dataset.add)); });
+    document.querySelectorAll('#sh-body [data-clear]').forEach((b) => {
+      b.onclick = () => { if (b.dataset.clear === 'rel') setRel(''); else { r.rdv = ''; $('#f-rdv').value = ''; touch(); } };
+    });
     $('#f-nr').onchange = (e) => {
       r.nr = e.target.value;
-      if (r.nr && !r.relance) r.relance = addDays(3);
-      if (!r.nr) r.relance = '';
-      $('#f-rel').value = r.relance;
-      $('#f-relbox').hidden = !r.nr;
-      if (r.nr) $('#f-relhint').textContent = `Relance proposée le ${fmtDate(r.relance)} (dans 3 jours). Changez la date si besoin.`;
-      touch();
+      if (r.nr && !r.relance) { setRel(addDays(3)); $('#f-relhint').textContent = `Pas de réponse : relance proposée le ${fmtDate(r.relance)}. Changez la date si besoin.`; }
+      else touch();
     };
-    $('#f-rel').onchange = (e) => { r.relance = e.target.value; touch(); };
+    document.querySelectorAll('#sh-body .et').forEach((b) => {
+      b.onclick = () => {
+        r.etat = r.etat === b.dataset.et ? '' : b.dataset.et;
+        document.querySelectorAll('#sh-body .et').forEach((x) => x.setAttribute('aria-pressed', String(r.etat === x.dataset.et)));
+        headDot(); touch();
+      };
+    });
+    document.querySelectorAll('#sh-body input[type="date"]').forEach((i) => i.addEventListener('click', () => { try { if (i.showPicker) i.showPicker(); } catch { /* ignore */ } }));
     $('#f-int').oninput = (e) => { r.interet = e.target.value; r._s = norm([r.prospect, r.adresse, r.cat, r.contact, r.interet].join(' ')); touch(); };
     $('#f-mic').onclick = dictate;
   }
@@ -468,9 +518,14 @@
     $('#lock-form').onsubmit = submitLock;
     $('#btn-forgot').onclick = forgot;
     $('#q').oninput = () => { resetPaging(); render(); };
-    $('#cat').onchange = $('#sort').onchange = () => { resetPaging(); render(); };
-    document.querySelectorAll('.chip').forEach((c) => {
-      c.onclick = () => { const k = c.dataset.f; F[k] = !F[k]; c.setAttribute('aria-pressed', String(F[k])); resetPaging(); render(); };
+    $('#cat').onchange = $('#sort').onchange = $('#vue').onchange = $('#mois').onchange = () => { resetPaging(); render(); };
+    $('#btn-filters').onclick = () => { const o = $('#fpanel').hidden; $('#fpanel').hidden = !o; $('#btn-filters').setAttribute('aria-expanded', String(o)); };
+    document.querySelectorAll('.chips .chip').forEach((c) => {
+      c.onclick = () => {
+        if (c.dataset.e) { ETATS.has(c.dataset.e) ? ETATS.delete(c.dataset.e) : ETATS.add(c.dataset.e); c.setAttribute('aria-pressed', String(ETATS.has(c.dataset.e))); }
+        else { const k = c.dataset.f; F[k] = !F[k]; c.setAttribute('aria-pressed', String(F[k])); }
+        resetPaging(); render();
+      };
     });
     $('#btn-more').onclick = () => { shown += PAGE; render(); };
     $('#list').onclick = (e) => { const c = e.target.closest('.card'); if (c) openSheet(+c.dataset.id); };

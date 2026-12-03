@@ -27,3 +27,10 @@ les données y restent, chiffrées avec votre mot de passe.
  - Mot de passe oublié = impossible à retrouver : il faut tout effacer et réimporter. Exportez régulièrement.
  - L'appli se reverrouille après 10 minutes hors de l'appli, ou avec "Verrouiller".
  - Mise à jour de l'appli : remplacez les fichiers dans GitHub (Add file > Upload files). Vos données ne bougent pas.
+
+METTRE À JOUR L'APPLI SANS PERDRE SES DONNÉES
+ 1) Sur le téléphone : menu > "Exporter tout (Excel)" (copie de sécurité).
+ 2) Sur GitHub, ouvrez le dossier qui contient déjà index.html (le même emplacement qu'avant),
+    Add file > Upload files, glissez les 9 fichiers du zip (ils remplacent les anciens), Commit changes.
+ 3) Attendez 2 minutes, puis ouvrez l'appli (fermez-la et rouvrez-la une fois si l'ancien écran s'affiche).
+ Ne changez pas l'adresse du site : les données sont rangées dans le téléphone, liées à cette adresse.
